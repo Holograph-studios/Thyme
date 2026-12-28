@@ -1,0 +1,15 @@
+[package]
+name = "thyme-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "thyme"
+path = "src/main.rs"
+
+[dependencies]
+thyme-ast = { path = "../thyme-ast" }
+thyme-lexer = { path = "../thyme-lexer" }
+thyme-parser = { path = "../thyme-parser" }
+thyme-emu = { path = "../thyme-emu" }

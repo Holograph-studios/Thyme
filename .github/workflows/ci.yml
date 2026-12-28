@@ -1,0 +1,44 @@
+name: CI & Cross-Platform Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-and-build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit tests
+        run: cargo test --workspace
+
+      - name: Build release binary
+        run: cargo build --release --bin thyme
+
+      - name: Smoke test examples & RV32I + 2D/3D GPU demo
+        shell: bash
+        run: |
+          BIN="target/release/thyme"
+          if [ "${{ runner.os }}" = "Windows" ]; then BIN="target/release/thyme.exe"; fi
+          "$BIN" --version
+          "$BIN" examples/hello.thyme
+          "$BIN" check examples/riscv_pc.thyme
+          "$BIN" demo frame.ppm
+
+      - name: Upload thyme binary artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: thyme-${{ runner.os }}
+          path: |
+            target/release/thyme
+            target/release/thyme.exe

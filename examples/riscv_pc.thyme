@@ -1,0 +1,62 @@
+# Tier 1 + Tier 2: A complete beginner-friendly RISC-V PC in Thyme
+# Designed so new hardware companies can wire a CPU, RAM, Serial, and 2D/3D GPU easily.
+
+cpu RiscV32:
+    reg pc: u32 = 0
+    reg x: [u32; 32] = [0; 32]
+    reg halted: bool = false
+    bus mem: MemoryBus
+
+    fn reset(self):
+        self.pc = 0
+        self.x = [0; 32]
+        self.halted = false
+
+    step(self):
+        if self.halted:
+            return
+        let instr = self.mem.read_u32(self.pc)
+        let opcode = instr[6:0]
+        self.pc += 4
+        match opcode:
+            0x73 => self.halted = true
+            _    => pass
+
+device SerialOut:
+    on write(offset, val):
+        if offset == 0:
+            emit_char(val)
+
+gpu ThymeGPU:
+    mem vram: [u32; 64000]
+    mem depth: [f32; 64000]
+    reg width: u32 = 320
+    reg height: u32 = 200
+
+    on write(offset, val):
+        match offset:
+            0x08 => self.execute_cmd(val)
+            _    => pass
+
+board LaptopBoard:
+    cpu: RiscV32
+    ram: Ram(size = 16MiB)
+    serial: SerialOut
+    gpu: ThymeGPU
+
+    map cpu.mem:
+        0x0000_0000 .. 0x00FF_FFFF => ram
+        0x1000_0000 .. 0x1000_00FF => serial
+        0x2000_0000 .. 0x200F_FFFF => gpu
+
+# Tier 2: Minimal bare-metal driver stub targeting LaptopBoard
+@mmio(0x1000_0000)
+extern var SERIAL_TX: u8
+
+@mmio(0x2000_0008)
+extern var GPU_CMD: u32
+
+@entry
+fn kmain():
+    GPU_CMD = 1
+    SERIAL_TX = 0x48

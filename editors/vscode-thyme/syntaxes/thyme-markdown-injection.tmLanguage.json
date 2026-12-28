@@ -1,0 +1,28 @@
+{
+  "scopeName": "markdown.thyme.codeblock",
+  "injectionSelector": "L:text.html.markdown",
+  "patterns": [
+    {
+      "include": "#thyme-code-block"
+    }
+  ],
+  "repository": {
+    "thyme-code-block": {
+      "begin": "(^|\\G)(\\s*)(`{3,}|~{3,})\\s*(?i:(thyme))\\s*$",
+      "beginCaptures": {
+        "3": { "name": "punctuation.definition.markdown" },
+        "4": { "name": "fenced_code.block.language.markdown" }
+      },
+      "end": "(^|\\G)(\\2|\\s{0,3})(\\3)\\s*$",
+      "endCaptures": {
+        "3": { "name": "punctuation.definition.markdown" }
+      },
+      "contentName": "meta.embedded.block.thyme",
+      "patterns": [
+        {
+          "include": "source.thyme"
+        }
+      ]
+    }
+  }
+}

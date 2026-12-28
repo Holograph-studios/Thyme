@@ -1,0 +1,12 @@
+# GitHub Linguist attribution for Thyme source files
+*.thyme linguist-language=Thyme
+*.thyme linguist-detectable=true
+*.thyme linguist-documentation=false
+
+# Normalize line endings
+* text=auto
+*.rs text eol=lf
+*.thyme text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf

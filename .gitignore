@@ -1,0 +1,12 @@
+# Rust build artifacts
+/target/
+
+# Rendered demo frames
+*.ppm
+
+# VS Code packaged extension
+editors/vscode-thyme/*.vsix
+
+# OS files
+.DS_Store
+Thumbs.db

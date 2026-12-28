@@ -1,0 +1,55 @@
+{
+  "name": "thyme-language",
+  "displayName": "Thyme Language",
+  "description": "Syntax highlighting for the Thyme programming language (virtual CPUs, GPUs, motherboards, OS kernels, and scripts), including fenced ```thyme code blocks in Markdown.",
+  "version": "0.1.0",
+  "publisher": "thyme-lang",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "thyme",
+    "hardware",
+    "riscv",
+    "gpu",
+    "os",
+    "emulator",
+    "syntax-highlighting"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "thyme",
+        "aliases": [
+          "Thyme",
+          "thyme"
+        ],
+        "extensions": [
+          ".thyme"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "thyme",
+        "scopeName": "source.thyme",
+        "path": "./syntaxes/thyme.tmLanguage.json"
+      },
+      {
+        "injectTo": [
+          "text.html.markdown"
+        ],
+        "scopeName": "markdown.thyme.codeblock",
+        "path": "./syntaxes/thyme-markdown-injection.tmLanguage.json",
+        "embeddedLanguages": {
+          "meta.embedded.block.thyme": "thyme"
+        }
+      }
+    ]
+  }
+}
