@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="editors/vscode-thyme/icons/thyme.svg" alt="Thyme Logo" width="108" height="108" />
+</p>
+
 # Thyme
 
 **Thyme** is a simple, open-source, Python-like programming language written in **Rust** for designing **virtual CPUs (RISC-V), 2D/3D GPUs, motherboards, operating systems, and general-purpose software** — all in one readable language.

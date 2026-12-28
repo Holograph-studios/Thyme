@@ -4,6 +4,7 @@
   "description": "Syntax highlighting for the Thyme programming language (virtual CPUs, GPUs, motherboards, OS kernels, and scripts), including fenced ```thyme code blocks in Markdown.",
   "version": "0.1.0",
   "publisher": "thyme-lang",
+  "icon": "icon.png",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -36,7 +37,11 @@
         "extensions": [
           ".thyme"
         ],
-        "configuration": "./language-configuration.json"
+        "configuration": "./language-configuration.json",
+        "icon": {
+          "light": "./icons/thyme-light.svg",
+          "dark": "./icons/thyme.svg"
+        }
       }
     ],
     "grammars": [
