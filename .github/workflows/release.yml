@@ -1,0 +1,72 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-binaries:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            asset: thyme-windows-x86_64.exe
+            bin: target/release/thyme.exe
+          - os: ubuntu-latest
+            asset: thyme-linux-x86_64
+            bin: target/release/thyme
+          - os: macos-latest
+            asset: thyme-macos
+            bin: target/release/thyme
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --workspace
+      - run: cargo build --release --bin thyme
+      - name: Rename binary for release
+        shell: bash
+        run: cp "${{ matrix.bin }}" "${{ matrix.asset }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}
+
+  build-vsix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Package VS Code extension
+        run: |
+          cd editors/vscode-thyme
+          npx --yes @vscode/vsce package --no-dependencies --out thyme-language.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thyme-language-vsix
+          path: editors/vscode-thyme/thyme-language.vsix
+
+  publish-release:
+    needs: [build-binaries, build-vsix]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist/thyme-windows-x86_64.exe
+            dist/thyme-linux-x86_64
+            dist/thyme-macos
+            dist/thyme-language.vsix
