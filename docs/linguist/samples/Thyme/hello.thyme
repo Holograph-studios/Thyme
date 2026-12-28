@@ -1,0 +1,7 @@
+# General-purpose Thyme program
+fn greet(target):
+    let msg = "Welcome to Thyme!"
+    print(msg, target)
+
+fn main():
+    greet("hardware builders")

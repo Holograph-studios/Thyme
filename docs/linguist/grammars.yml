@@ -1,0 +1,3 @@
+# Entry to add to `grammars.yml` in github-linguist/linguist (submodule or source ref)
+"editors/vscode-thyme":
+  - source.thyme

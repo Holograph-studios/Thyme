@@ -1,0 +1,10 @@
+Thyme:
+  type: programming
+  color: "#22C55E"
+  extensions:
+    - ".thyme"
+  tm_scope: source.thyme
+  ace_mode: python
+  language_id: # assigned by GitHub Linguist maintainers upon merge
+  interpreters:
+    - thyme
