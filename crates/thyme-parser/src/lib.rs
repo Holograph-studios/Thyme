@@ -76,12 +76,14 @@ impl Parser {
     }
 
     fn expect_ident(&mut self, label: &str) -> Result<String, ParseError> {
-        match self.advance().kind {
-            TokenKind::Ident(name) => Ok(name),
-            other => Err(ParseError {
-                message: format!("expected {label}, got {other:?}"),
-                span: self.span(),
-            }),
+        let tok = self.advance();
+        if let Some(name) = contextual_ident(tok.kind.clone()) {
+            Ok(name)
+        } else {
+            Err(ParseError {
+                message: format!("expected {label}, got {:?}", tok.kind),
+                span: Span::new(tok.span.line, tok.span.col),
+            })
         }
     }
 
@@ -642,7 +644,11 @@ impl Parser {
             TokenKind::True => Ok(Expr::Bool(true)),
             TokenKind::False => Ok(Expr::Bool(false)),
             TokenKind::Ident(name) if name == "_" => Ok(Expr::Wildcard),
-            TokenKind::Ident(name) => Ok(Expr::Ident(name)),
+            other => {
+                if let Some(name) = contextual_ident(other.clone()) {
+                    return Ok(Expr::Ident(name));
+                }
+                match other {
             TokenKind::LParen => {
                 let inner = self.parse_expr()?;
                 self.expect(TokenKind::RParen, "')'")?;
@@ -672,7 +678,26 @@ impl Parser {
                 message: format!("expected expression, got {other:?}"),
                 span: Span::new(tok.span.line, tok.span.col),
             }),
+                }
+            }
         }
+    }
+}
+
+fn contextual_ident(kind: TokenKind) -> Option<String> {
+    match kind {
+        TokenKind::Ident(name) => Some(name),
+        TokenKind::Cpu => Some("cpu".into()),
+        TokenKind::Gpu => Some("gpu".into()),
+        TokenKind::Device => Some("device".into()),
+        TokenKind::Board => Some("board".into()),
+        TokenKind::Bus => Some("bus".into()),
+        TokenKind::Reg => Some("reg".into()),
+        TokenKind::Mem => Some("mem".into()),
+        TokenKind::Map => Some("map".into()),
+        TokenKind::Step => Some("step".into()),
+        TokenKind::On => Some("on".into()),
+        _ => None,
     }
 }
 
