@@ -16,7 +16,8 @@ use thyme_parser::parse;
 fn main() {
     let args: Vec<String> = env::args().collect();
     let Some(first) = args.get(1) else {
-        usage();
+        print_usage();
+        return;
     };
 
     match first.as_str() {

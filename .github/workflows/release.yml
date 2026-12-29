@@ -31,11 +31,16 @@ jobs:
       - run: cargo build --release --bin thyme
       - name: Rename binary for release
         shell: bash
-        run: cp "${{ matrix.bin }}" "${{ matrix.asset }}"
+        run: |
+          cp "${{ matrix.bin }}" "${{ matrix.asset }}"
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then cp "${{ matrix.bin }}" thyme.exe; fi
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.asset }}
-          path: ${{ matrix.asset }}
+          if-no-files-found: ignore
+          path: |
+            ${{ matrix.asset }}
+            thyme.exe
 
   build-vsix:
     runs-on: ubuntu-latest
@@ -47,11 +52,11 @@ jobs:
       - name: Package VS Code extension
         run: |
           cd editors/vscode-thyme
-          npx --yes @vscode/vsce package --no-dependencies --out thyme-language.vsix
+          npx --yes @vscode/vsce package --no-dependencies --out "thyme-language-0.1.1.vsix"
       - uses: actions/upload-artifact@v4
         with:
           name: thyme-language-vsix
-          path: editors/vscode-thyme/thyme-language.vsix
+          path: editors/vscode-thyme/thyme-language-0.1.1.vsix
 
   publish-release:
     needs: [build-binaries, build-vsix]
@@ -66,7 +71,8 @@ jobs:
         with:
           generate_release_notes: true
           files: |
+            dist/thyme.exe
             dist/thyme-windows-x86_64.exe
             dist/thyme-linux-x86_64
             dist/thyme-macos
-            dist/thyme-language.vsix
+            dist/thyme-language-0.1.1.vsix

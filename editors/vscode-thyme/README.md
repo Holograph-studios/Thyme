@@ -8,11 +8,11 @@ Copy this folder into your VS Code extensions directory:
 
 - **Windows (PowerShell):**
   ```powershell
-  Copy-Item -Recurse editors\vscode-thyme "$env:USERPROFILE\.vscode\extensions\thyme-lang.thyme-language-0.1.0"
+  Copy-Item -Recurse editors\vscode-thyme "$env:USERPROFILE\.vscode\extensions\thyme-lang.thyme-language-0.1.1"
   ```
 - **macOS / Linux:**
   ```bash
-  cp -r editors/vscode-thyme ~/.vscode/extensions/thyme-lang.thyme-language-0.1.0
+  cp -r editors/vscode-thyme ~/.vscode/extensions/thyme-lang.thyme-language-0.1.1
   ```
 
 Then reload VS Code (`Developer: Reload Window`).
@@ -21,6 +21,6 @@ Then reload VS Code (`Developer: Reload Window`).
 
 ```bash
 cd editors/vscode-thyme
-npx @vscode/vsce package   # produces thyme-language-0.1.0.vsix
+npx @vscode/vsce package   # produces thyme-language-0.1.1.vsix
 npx @vscode/vsce publish   # requires a Marketplace PAT for publisher "thyme-lang"
 ```

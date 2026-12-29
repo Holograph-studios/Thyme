@@ -2,15 +2,15 @@
   "name": "thyme-language",
   "displayName": "Thyme Language",
   "description": "Syntax highlighting for the Thyme programming language (virtual CPUs, GPUs, motherboards, OS kernels, and scripts), including fenced ```thyme code blocks in Markdown.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "thyme-lang",
   "icon": "icon.png",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Aqua-code750/Thyme.git"
+    "url": "https://github.com/Holograph-studios/Thyme.git"
   },
-  "homepage": "https://github.com/Aqua-code750/Thyme",
+  "homepage": "https://github.com/Holograph-studios/Thyme",
   "engines": {
     "vscode": "^1.75.0"
   },

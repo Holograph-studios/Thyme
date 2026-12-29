@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "thyme-ast"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "thyme-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "thyme-ast",
  "thyme-emu",
@@ -18,15 +18,15 @@ dependencies = [
 
 [[package]]
 name = "thyme-emu"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "thyme-lexer"
-version = "0.1.0"
+version = "0.1.1"
 
 [[package]]
 name = "thyme-parser"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "thyme-ast",
  "thyme-lexer",

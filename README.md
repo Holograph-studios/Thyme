@@ -10,7 +10,7 @@ It uses **QEMU-style functional-level hardware emulation**, so hobbyists and com
 
 ## Quickstart
 
-Download a prebuilt binary from the [**GitHub Releases**](https://github.com/Aqua-code750/Thyme/releases) page (Windows `thyme.exe`, Linux, macOS) and put it on your `PATH`, then run any Thyme file directly:
+Download a prebuilt binary from the [**GitHub Releases**](https://github.com/Holograph-studios/Thyme/releases) page (Windows `thyme.exe`, Linux, macOS) and put it on your `PATH`, then run any Thyme file directly:
 
 ```bash
 thyme examples/hello.thyme
@@ -83,10 +83,10 @@ cargo install --path crates/thyme-cli
 
 An official VS Code extension (including highlighting for fenced ```` ```thyme ```` code blocks inside Markdown) lives in [`editors/vscode-thyme/`](editors/vscode-thyme/).
 
-Install the `.vsix` from [**GitHub Releases**](https://github.com/Aqua-code750/Thyme/releases):
+Install the `.vsix` from [**GitHub Releases**](https://github.com/Holograph-studios/Thyme/releases):
 
 ```bash
-code --install-extension thyme-language-0.1.0.vsix
+code --install-extension thyme-language-0.1.1.vsix
 ```
 
 ## Documentation
