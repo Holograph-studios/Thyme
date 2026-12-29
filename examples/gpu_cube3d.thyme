@@ -1,0 +1,86 @@
+# Solid Pixelated 3D Cube rendered directly on ThymeGPU (Z-buffered + RGB shaded)
+# Matches the same 2D desktop window + 3D viewport look as `thyme demo`!
+# Run with: thyme examples\gpu_cube3d.thyme
+
+# Integer sine/cosine lookup (degrees stepped by 15, scaled by 1000)
+fn sin15(idx):
+    let i = idx % 24
+    let lut = [
+        0, 259, 500, 707, 866, 966, 1000, 966, 866, 707, 500, 259,
+        0, -259, -500, -707, -866, -966, -1000, -966, -866, -707, -500, -259
+    ]
+    return lut[i]
+
+fn cos15(idx):
+    return sin15(idx + 6)
+
+# Helper to draw a solid 3D quad (2 depth-tested triangles on ThymeGPU)
+fn draw_face(px, py, pz, a, b, c, d, ca, cb, cc, cd):
+    gpu_tri3d(px[a], py[a], pz[a], px[b], py[b], pz[b], px[c], py[c], pz[c], ca, cb, cc)
+    gpu_tri3d(px[a], py[a], pz[a], px[c], py[c], pz[c], px[d], py[d], pz[d], ca, cc, cd)
+
+fn main():
+    let w = 320
+    let h = 200
+    gpu_init(w, h)
+
+    # 1. Clear framebuffer to dark slate
+    gpu_clear(0xFF0F_172A)
+
+    # 2. 2D desktop window chrome (same style as the pyramid demo!)
+    gpu_rect(0, 0, 320, 22, 0xFF1E_293B)       # Top bar
+    gpu_rect(8, 5, 12, 12, 0xFF22_C55E)        # Thyme brand badge
+    gpu_rect(36, 30, 248, 152, 0xFF33_4155)    # Window border
+    gpu_rect(40, 44, 240, 134, 0xFF0B_1120)    # 3D viewport backdrop
+    gpu_rect(0, 188, 320, 12, 0xFF1E_293B)     # Taskbar
+
+    # 3. 8 vertices of a unit cube centered at (0, 0, 0), scaled by 1000
+    let vx = [-1000,  1000,  1000, -1000, -1000,  1000,  1000, -1000]
+    let vy = [-1000, -1000,  1000,  1000, -1000, -1000,  1000,  1000]
+    let vz = [-1000, -1000, -1000, -1000,  1000,  1000,  1000,  1000]
+
+    # Rotate 30 deg around Y (2 * 15) and 22-ish/30 deg around X (2 * 15)
+    let angle_y = 2
+    let angle_x = 2
+    let sy = sin15(angle_y)
+    let cy = cos15(angle_y)
+    let sx = sin15(angle_x)
+    let cx = cos15(angle_x)
+
+    var px = [0; 8]
+    var py = [0; 8]
+    var pz = [0; 8]
+
+    for i in 0..8:
+        # Rotate around Y
+        let x1 = (vx[i] * cy + vz[i] * sy) / 1000
+        let z1 = (-vx[i] * sy + vz[i] * cy) / 1000
+        let y1 = vy[i]
+
+        # Rotate around X
+        let y2 = (y1 * cx - z1 * sx) / 1000
+        let z2 = (y1 * sx + z1 * cx) / 1000
+
+        # Perspective projection centered inside the 3D viewport (160, 111)
+        let dist = 4200 + z2
+        px[i] = 160 + (x1 * 150) / dist
+        py[i] = 111 + (y2 * 150) / dist
+        pz[i] = dist
+
+    # 4. Draw all 6 cube faces — Z-buffer sorts depth automatically!
+    # Back face (z = -1)
+    draw_face(px, py, pz, 0, 1, 2, 3, 0xFF22_C55E, 0xFF06_B6D4, 0xFF3A_86FF, 0xFF10_B981)
+    # Front face (z = +1)
+    draw_face(px, py, pz, 4, 5, 6, 7, 0xFFFF_D166, 0xFFEF_4444, 0xFFF4_3F5E, 0xFFA8_55F7)
+    # Top face (y = -1)
+    draw_face(px, py, pz, 0, 1, 5, 4, 0xFF86_EFAC, 0xFF22_C55E, 0xFF06_B6D4, 0xFF38_BDF8)
+    # Bottom face (y = +1)
+    draw_face(px, py, pz, 3, 2, 6, 7, 0xFF1E_3A8A, 0xFF3B_82F6, 0xFF63_66F1, 0xFF31_2E81)
+    # Left face (x = -1)
+    draw_face(px, py, pz, 0, 4, 7, 3, 0xFFF4_3F5E, 0xFFEC_4899, 0xFF83_38EC, 0xFF63_66F1)
+    # Right face (x = +1)
+    draw_face(px, py, pz, 1, 5, 6, 2, 0xFF06_B6D4, 0xFF22_D3EE, 0xFF3A_86FF, 0xFF25_63EB)
+
+    # 5. Save the rendered 320x200 pixelated frame
+    gpu_save("cube3d.ppm")
+    print("Saved pixelated 3D cube frame to cube3d.ppm (320x200)")

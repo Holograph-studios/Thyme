@@ -151,7 +151,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.thyme",
-          "match": "\\b(print|len|hex|bin|emit_char|trap)\\b(?=\\s*\\()"
+          "match": "\\b(print|len|hex|bin|emit_char|trap|gpu_init|gpu_clear|gpu_rect|gpu_tri3d|gpu_save)\\b(?=\\s*\\()"
         }
       ]
     },

@@ -2,7 +2,9 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::path::Path;
 use thyme_ast::*;
+use thyme_emu::ThymeGpu;
 
 #[derive(Debug, Clone)]
 pub enum Value {
@@ -63,6 +65,7 @@ enum Flow {
 pub struct Interpreter<'a> {
     fns: HashMap<String, &'a FnDef>,
     scopes: Vec<HashMap<String, (bool, Value)>>,
+    gpu: ThymeGpu,
 }
 
 impl<'a> Interpreter<'a> {
@@ -73,7 +76,7 @@ impl<'a> Interpreter<'a> {
                 fns.insert(f.name.clone(), f);
             }
         }
-        Self { fns, scopes: vec![HashMap::new()] }
+        Self { fns, scopes: vec![HashMap::new()], gpu: ThymeGpu::new(320, 200) }
     }
 
     pub fn has_fn(&self, name: &str) -> bool {
@@ -366,6 +369,60 @@ impl<'a> Interpreter<'a> {
                         "bin" => {
                             let n = vals.first().ok_or("bin() expects 1 argument")?.as_int()?;
                             return Ok(Value::Str(format!("0b{n:b}")));
+                        }
+                        "gpu_init" => {
+                            if vals.len() != 2 {
+                                return Err("gpu_init(width, height) expects 2 arguments".into());
+                            }
+                            let w = vals[0].as_int()? as u32;
+                            let h = vals[1].as_int()? as u32;
+                            if w == 0 || h == 0 {
+                                return Err("gpu_init dimensions must be > 0".into());
+                            }
+                            self.gpu = ThymeGpu::new(w, h);
+                            return Ok(Value::Unit);
+                        }
+                        "gpu_clear" => {
+                            let c = vals.first().ok_or("gpu_clear(color) expects 1 argument")?.as_int()? as u32;
+                            self.gpu.clear(c);
+                            return Ok(Value::Unit);
+                        }
+                        "gpu_rect" => {
+                            if vals.len() != 5 {
+                                return Err("gpu_rect(x, y, w, h, color) expects 5 arguments".into());
+                            }
+                            let x = vals[0].as_int()? as u32;
+                            let y = vals[1].as_int()? as u32;
+                            let w = vals[2].as_int()? as u32;
+                            let h = vals[3].as_int()? as u32;
+                            let c = vals[4].as_int()? as u32;
+                            self.gpu.draw_rect_2d(x, y, w, h, c);
+                            return Ok(Value::Unit);
+                        }
+                        "gpu_tri3d" => {
+                            if vals.len() != 12 {
+                                return Err(
+                                    "gpu_tri3d(x0,y0,z0, x1,y1,z1, x2,y2,z2, c0,c1,c2) expects 12 arguments".into(),
+                                );
+                            }
+                            let v0 = [vals[0].as_int()? as i32, vals[1].as_int()? as i32, vals[2].as_int()? as i32];
+                            let v1 = [vals[3].as_int()? as i32, vals[4].as_int()? as i32, vals[5].as_int()? as i32];
+                            let v2 = [vals[6].as_int()? as i32, vals[7].as_int()? as i32, vals[8].as_int()? as i32];
+                            let c0 = vals[9].as_int()? as u32;
+                            let c1 = vals[10].as_int()? as u32;
+                            let c2 = vals[11].as_int()? as u32;
+                            self.gpu.draw_tri_3d(v0, v1, v2, c0, c1, c2);
+                            return Ok(Value::Unit);
+                        }
+                        "gpu_save" => {
+                            let path = match vals.first() {
+                                Some(Value::Str(s)) => s.clone(),
+                                _ => return Err("gpu_save(path) expects a string path".into()),
+                            };
+                            self.gpu
+                                .save_ppm(Path::new(&path))
+                                .map_err(|e| format!("gpu_save('{path}') failed: {e}"))?;
+                            return Ok(Value::Unit);
                         }
                         _ => return self.call_fn(name, vals),
                     }
