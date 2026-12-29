@@ -1,8 +1,10 @@
 //! `thyme` CLI: run `<file.thyme>` directly, check/parse, or boot the RV32I + 2D/3D GPU demo.
 
 mod eval;
+mod rv_codegen;
 
 use eval::Interpreter;
+use rv_codegen::compile_fn_to_rv32i;
 use std::env;
 use std::fs;
 use std::path::Path;
@@ -34,6 +36,11 @@ fn main() {
             let out = args.get(2).map(|s| s.as_str()).unwrap_or("thyme_vm_frame.ppm");
             cmd_demo(out);
         }
+        "boot" => {
+            let path = args.get(2).unwrap_or_else(|| usage());
+            let out = args.get(3).map(|s| s.as_str()).unwrap_or("thyme_os_frame.ppm");
+            cmd_boot(path, out);
+        }
         "--version" | "-V" | "version" => {
             println!("thyme {}", env!("CARGO_PKG_VERSION"));
         }
@@ -57,6 +64,7 @@ fn print_usage() {
     println!("  thyme check <file.thyme>   Lex & parse a Thyme file and validate memory maps");
     println!("  thyme parse <file.thyme>   Dump the parsed AST");
     println!("  thyme demo  [frame.ppm]    Boot the RV32I + 2D/3D GPU virtual PC demo");
+    println!("  thyme boot  <os.thyme> [p] Compile @entry kmain() to RV32I & boot LaptopBoard");
     println!("  thyme --version            Print version");
 }
 
@@ -147,6 +155,30 @@ fn validate_board_maps(program: &thyme_ast::Program) {
 fn cmd_parse(path: &str) {
     let program = read_and_parse(path);
     println!("{program:#?}");
+}
+
+fn cmd_boot(path: &str, out_path: &str) {
+    let program = read_and_parse(path);
+    validate_board_maps(&program);
+    let words = compile_fn_to_rv32i(&program, "kmain").unwrap_or_else(|e| {
+        eprintln!("compile error: {e}");
+        std::process::exit(1);
+    });
+    println!("Compiled kmain() -> {} RV32I instructions ({} bytes)", words.len(), words.len() * 4);
+    let mut board = LaptopBoard::new(true);
+    board.ram.load_words(0, &words);
+    let steps = board.run(100_000);
+    println!(
+        "Halted: {} | Instructions executed: {} | Final PC: 0x{:08x} | Frames: {}",
+        board.cpu.halted, steps, board.cpu.pc, board.gpu.frames_presented
+    );
+    if board.gpu.frames_presented > 0 {
+        let p = Path::new(out_path);
+        match board.gpu.save_ppm(p) {
+            Ok(()) => println!("Saved {}x{} framebuffer to {}", board.gpu.width, board.gpu.height, p.display()),
+            Err(e) => eprintln!("Failed to save framebuffer: {e}"),
+        }
+    }
 }
 
 fn cmd_demo(out_path: &str) {

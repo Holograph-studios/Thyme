@@ -1,10 +1,12 @@
 //! Lightweight tree-walk interpreter for running `.thyme` programs directly via `thyme <file.thyme>`.
 
+use crate::rv_codegen::compile_fn_to_rv32i;
 use std::collections::HashMap;
 use std::fmt;
 use std::path::Path;
 use thyme_ast::*;
-use thyme_emu::ThymeGpu;
+use thyme_emu::asm::{addi, ecall, lui, sb, sw};
+use thyme_emu::{LaptopBoard, ThymeGpu};
 
 #[derive(Debug, Clone)]
 pub enum Value {
@@ -63,9 +65,11 @@ enum Flow {
 }
 
 pub struct Interpreter<'a> {
+    program: &'a Program,
     fns: HashMap<String, &'a FnDef>,
     scopes: Vec<HashMap<String, (bool, Value)>>,
     gpu: ThymeGpu,
+    board: LaptopBoard,
 }
 
 impl<'a> Interpreter<'a> {
@@ -76,7 +80,13 @@ impl<'a> Interpreter<'a> {
                 fns.insert(f.name.clone(), f);
             }
         }
-        Self { fns, scopes: vec![HashMap::new()], gpu: ThymeGpu::new(320, 200) }
+        Self {
+            program,
+            fns,
+            scopes: vec![HashMap::new()],
+            gpu: ThymeGpu::new(320, 200),
+            board: LaptopBoard::new(false),
+        }
     }
 
     pub fn has_fn(&self, name: &str) -> bool {
@@ -423,6 +433,91 @@ impl<'a> Interpreter<'a> {
                                 .save_ppm(Path::new(&path))
                                 .map_err(|e| format!("gpu_save('{path}') failed: {e}"))?;
                             return Ok(Value::Unit);
+                        }
+                        // --- Motherboard + RISC-V CPU + OS built-ins ---
+                        "board_init" => {
+                            self.board = LaptopBoard::new(false);
+                            return Ok(Value::Unit);
+                        }
+                        "board_load_u32" => {
+                            if vals.len() != 2 {
+                                return Err("board_load_u32(addr, word) expects 2 arguments".into());
+                            }
+                            let addr = vals[0].as_int()? as usize;
+                            let word = vals[1].as_int()? as u32;
+                            self.board.ram.load_words(addr, &[word]);
+                            return Ok(Value::Unit);
+                        }
+                        "board_run" => {
+                            let max_steps = vals.first().ok_or("board_run(max_steps) expects 1 argument")?.as_int()? as usize;
+                            let steps = self.board.run(max_steps);
+                            return Ok(Value::Int(steps as i128));
+                        }
+                        "board_serial" => {
+                            return Ok(Value::Str(self.board.serial.output.clone()));
+                        }
+                        "board_reg" => {
+                            let idx = vals.first().ok_or("board_reg(idx) expects 1 argument")?.as_int()? as usize;
+                            if idx >= 32 {
+                                return Err("RV32I register index must be 0..31".into());
+                            }
+                            return Ok(Value::Int(self.board.cpu.x[idx] as i128));
+                        }
+                        "board_pc" => {
+                            return Ok(Value::Int(self.board.cpu.pc as i128));
+                        }
+                        "board_halted" => {
+                            return Ok(Value::Bool(self.board.cpu.halted));
+                        }
+                        "board_save_gpu" => {
+                            let path = match vals.first() {
+                                Some(Value::Str(s)) => s.clone(),
+                                _ => return Err("board_save_gpu(path) expects a string path".into()),
+                            };
+                            self.board
+                                .gpu
+                                .save_ppm(Path::new(&path))
+                                .map_err(|e| format!("board_save_gpu('{path}') failed: {e}"))?;
+                            return Ok(Value::Unit);
+                        }
+                        "board_boot_fn" => {
+                            if vals.is_empty() || vals.len() > 2 {
+                                return Err("board_boot_fn(fn_name, [max_steps]) expects 1 or 2 arguments".into());
+                            }
+                            let fn_name = match &vals[0] {
+                                Value::Str(s) => s.clone(),
+                                _ => return Err("board_boot_fn(fn_name) expects a string function name".into()),
+                            };
+                            let max_steps = if vals.len() == 2 {
+                                vals[1].as_int()? as usize
+                            } else {
+                                100_000
+                            };
+                            let words = compile_fn_to_rv32i(self.program, &fn_name)?;
+                            self.board = LaptopBoard::new(false);
+                            self.board.ram.load_words(0, &words);
+                            let steps = self.board.run(max_steps);
+                            return Ok(Value::Int(steps as i128));
+                        }
+                        // --- RV32I assembler helpers ---
+                        "rv_lui" => {
+                            if vals.len() != 2 { return Err("rv_lui(rd, imm) expects 2 args".into()); }
+                            return Ok(Value::Int(lui(vals[0].as_int()? as u32, vals[1].as_int()? as u32) as i128));
+                        }
+                        "rv_addi" => {
+                            if vals.len() != 3 { return Err("rv_addi(rd, rs1, imm) expects 3 args".into()); }
+                            return Ok(Value::Int(addi(vals[0].as_int()? as u32, vals[1].as_int()? as u32, vals[2].as_int()? as i32) as i128));
+                        }
+                        "rv_sb" => {
+                            if vals.len() != 3 { return Err("rv_sb(rs1, rs2, off) expects 3 args".into()); }
+                            return Ok(Value::Int(sb(vals[0].as_int()? as u32, vals[1].as_int()? as u32, vals[2].as_int()? as i32) as i128));
+                        }
+                        "rv_sw" => {
+                            if vals.len() != 3 { return Err("rv_sw(rs1, rs2, off) expects 3 args".into()); }
+                            return Ok(Value::Int(sw(vals[0].as_int()? as u32, vals[1].as_int()? as u32, vals[2].as_int()? as i32) as i128));
+                        }
+                        "rv_ecall" => {
+                            return Ok(Value::Int(ecall() as i128));
                         }
                         _ => return self.call_fn(name, vals),
                     }

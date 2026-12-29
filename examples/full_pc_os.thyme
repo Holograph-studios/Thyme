@@ -1,0 +1,150 @@
+# Full Vertical Slice in ONE Thyme File:
+# Hardware (RV32I + 2D/3D GPU + Motherboard) + Bare-Metal OS + Host Runner!
+# Run directly with: thyme examples\full_pc_os.thyme
+# Or compile & boot: thyme boot examples\full_pc_os.thyme thyme_os_frame.ppm
+
+cpu RiscV32:
+    reg pc: u32 = 0
+    reg x: [u32; 32] = [0; 32]
+    reg halted: bool = false
+    bus mem: MemoryBus
+
+device SerialOut:
+    on write(offset, val):
+        if offset == 0:
+            emit_char(val)
+
+gpu ThymeGPU:
+    mem vram: [u32; 64000]
+    mem depth: [f32; 64000]
+    reg width: u32 = 320
+    reg height: u32 = 200
+
+board LaptopBoard:
+    cpu: RiscV32
+    ram: Ram(size = 16MiB)
+    serial: SerialOut
+    gpu: ThymeGPU
+
+    map cpu.mem:
+        0x0000_0000 .. 0x00FF_FFFF => ram
+        0x1000_0000 .. 0x1000_00FF => serial
+        0x2000_0000 .. 0x200F_FFFF => gpu
+
+# --- Tier 2: Bare-Metal OS MMIO Registers ---
+@mmio(0x2000_0008)
+extern var GPU_CMD: u32
+@mmio(0x2000_000C)
+extern var GPU_COLOR: u32
+@mmio(0x2000_0010)
+extern var GPU_R0: u32
+@mmio(0x2000_0014)
+extern var GPU_R1: u32
+@mmio(0x2000_0018)
+extern var GPU_R2: u32
+@mmio(0x2000_001C)
+extern var GPU_R3: u32
+@mmio(0x2000_0020)
+extern var GPU_V0X: u32
+@mmio(0x2000_0024)
+extern var GPU_V0Y: u32
+@mmio(0x2000_0028)
+extern var GPU_V0Z: u32
+@mmio(0x2000_002C)
+extern var GPU_V1X: u32
+@mmio(0x2000_0030)
+extern var GPU_V1Y: u32
+@mmio(0x2000_0034)
+extern var GPU_V1Z: u32
+@mmio(0x2000_0038)
+extern var GPU_V2X: u32
+@mmio(0x2000_003C)
+extern var GPU_V2Y: u32
+@mmio(0x2000_0040)
+extern var GPU_V2Z: u32
+@mmio(0x2000_0044)
+extern var GPU_C0: u32
+@mmio(0x2000_0048)
+extern var GPU_C1: u32
+@mmio(0x2000_004C)
+extern var GPU_C2: u32
+
+# Compiled directly from Thyme -> real RV32I machine code!
+@entry
+fn kmain():
+    os_print("[ThymeOS] Booted bare-metal kernel on RV32I + LaptopBoard!\n")
+
+    # Clear framebuffer to dark slate
+    GPU_COLOR = 0xFF0F_172A
+    GPU_CMD = 1
+
+    # Draw 2D desktop window chrome via GPU MMIO
+    GPU_COLOR = 0xFF1E_293B
+    GPU_R0 = 0
+    GPU_R1 = 0
+    GPU_R2 = 320
+    GPU_R3 = 22
+    GPU_CMD = 2
+
+    GPU_COLOR = 0xFF22_C55E
+    GPU_R0 = 8
+    GPU_R1 = 5
+    GPU_R2 = 12
+    GPU_R3 = 12
+    GPU_CMD = 2
+
+    GPU_COLOR = 0xFF33_4155
+    GPU_R0 = 36
+    GPU_R1 = 30
+    GPU_R2 = 248
+    GPU_R3 = 152
+    GPU_CMD = 2
+
+    GPU_COLOR = 0xFF0B_1120
+    GPU_R0 = 40
+    GPU_R1 = 44
+    GPU_R2 = 240
+    GPU_R3 = 134
+    GPU_CMD = 2
+
+    # Draw 3D Z-buffered shaded pyramid from inside the guest OS
+    GPU_V0X = 160
+    GPU_V0Y = 56
+    GPU_V0Z = 30
+    GPU_V1X = 224
+    GPU_V1Y = 154
+    GPU_V1Z = 60
+    GPU_V2X = 178
+    GPU_V2Y = 166
+    GPU_V2Z = 20
+    GPU_C0 = 0xFFFF_D166
+    GPU_C1 = 0xFF3A_86FF
+    GPU_C2 = 0xFF83_38EC
+    GPU_CMD = 3
+
+    GPU_V0X = 160
+    GPU_V0Y = 56
+    GPU_V0Z = 15
+    GPU_V1X = 96
+    GPU_V1Y = 158
+    GPU_V1Z = 45
+    GPU_V2X = 178
+    GPU_V2Y = 166
+    GPU_V2Z = 15
+    GPU_C0 = 0xFF22_C55E
+    GPU_C1 = 0xFF06_B6D4
+    GPU_C2 = 0xFFF4_3F5E
+    GPU_CMD = 3
+
+    # Present frame & halt RV32I
+    GPU_CMD = 4
+    os_print("[ThymeOS] GPU frame presented. Halting.\n")
+    halt()
+
+# --- Tier 3: Host runner boots the entire stack in one script ---
+fn main():
+    let steps = board_boot_fn("kmain", 100000)
+    print(board_serial())
+    print("RV32I halted:", board_halted(), "| Steps:", steps, "| Final PC:", hex(board_pc()))
+    board_save_gpu("thyme_os_frame.ppm")
+    print("Saved guest OS framebuffer to thyme_os_frame.ppm")

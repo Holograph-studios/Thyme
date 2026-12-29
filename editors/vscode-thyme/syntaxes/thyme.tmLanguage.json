@@ -151,7 +151,7 @@
       "patterns": [
         {
           "name": "support.function.builtin.thyme",
-          "match": "\\b(print|len|hex|bin|emit_char|trap|gpu_init|gpu_clear|gpu_rect|gpu_tri3d|gpu_save)\\b(?=\\s*\\()"
+          "match": "\\b(print|len|hex|bin|emit_char|trap|os_print|halt|gpu_init|gpu_clear|gpu_rect|gpu_tri3d|gpu_save|board_init|board_load_u32|board_run|board_serial|board_reg|board_pc|board_halted|board_save_gpu|board_boot_fn|rv_lui|rv_addi|rv_sb|rv_sw|rv_ecall)\\b(?=\\s*\\()"
         }
       ]
     },
